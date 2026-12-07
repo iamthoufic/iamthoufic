@@ -429,7 +429,8 @@ def terminal(st):
                f'<circle cx="{ax + 72 + (len(binary)+2+len(prod))*CW*12 + 10:.1f}" cy="{yy-4}" r="3" fill="{C["green"]}"/>'
                f'<mask id="cm{i}"><rect x="{cpu_x}" y="{yy-9}" width="{cpu_w}" height="9" fill="url(#seg2)"/></mask>'
                f'<g mask="url(#cm{i})"><rect x="{cpu_x}" y="{yy-9}" width="{cpu_w}" height="9" fill="{C["fg"]}" opacity=".08"/>'
-               f'<rect x="{cpu_x}" y="{yy-9}" width="{cpu_w}" height="9" fill="{c_}" class="cpu{i}"/></g>')
+               f'<rect x="{cpu_x}" y="{yy-9}" width="{cpu_w}" height="9" fill="{c_}" class="cpu{i}"/>'
+               f'<rect x="{cpu_x}" y="{yy-9}" width="36" height="9" fill="url(#wave)" class="wave2" style="animation-delay:{t2 + 1.2 + i*.35:.2f}s"/></g>')
         for k, v in enumerate(cpus):
             row += text(W - P, yy, [(f"{v:.1f}", "muted")], 12, anchor="end", cls=f"pc pc{k}")
         frac = [v / 100 for v in cpus]
@@ -505,8 +506,10 @@ def terminal(st):
             f'<stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
     css.append(""".grow{transform-box:fill-box;transform-origin:left;animation:grow 1.1s cubic-bezier(.2,.8,.2,1) both}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.wave{transform-box:view-box;animation:wave 3.2s cubic-bezier(.45,0,.55,1) infinite both;transform:translateX(-300px)}
-@keyframes wave{0%{transform:translateX(-300px)}55%,100%{transform:translateX(900px)}}""")
+.wave{animation:wave 5.5s cubic-bezier(.45,0,.55,1) infinite both;transform:translateX(-130px)}
+@keyframes wave{0%{transform:translateX(-130px)}60%,100%{transform:translateX(400px)}}
+.wave2{animation:wave2 4.5s cubic-bezier(.45,0,.55,1) infinite both;transform:translateX(-40px)}
+@keyframes wave2{0%{transform:translateX(-40px)}55%,100%{transform:translateX(110px)}}""")
     return window(W, H, "tmux — dev — 5 panes", "".join(out), "".join(css), defs)
 
 # ---------------------------------------------------------------- main
