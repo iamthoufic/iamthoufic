@@ -61,6 +61,17 @@ CAREER = [
     ("*   ", "19a04fe", [], "work", "STEM educator @ Science Utsav", "", "2024–25"),
     ("*   ", "0c33b72", [("tag: v1.0", "yellow")], "init", "B.Sc. Physics", "CGPA 9.59", "2022–25"),
 ]
+# career timeline: kind, title, note, start, end (None = a single moment), date label
+TIMELINE = [
+    ("edu", "B.Sc. Physics", "CGPA 9.59", 2022.55, 2025.4, "2022–25"),
+    ("work", "STEM educator", "Science Utsav", 2024.45, 2025.4, "2024–25"),
+    ("award", "Best Paper + 2nd rank", "Sci Connect", 2025.2, None, "2025"),
+    ("edu", "M.Sc. Data Science", "CGPA 8.89", 2025.55, 2027.4, "2025–27"),
+    ("work", "Research intern", "AEOS", 2026.5, 2026.75, "Jul–Sep 2026"),
+    ("award", "IBM Qiskit Fall Fest", "winner", 2026.8, None, "Oct 2026"),
+    ("next", "AI/ML · DS · Analyst", "open to work", 2027.0, 2028.0, "2027 →"),
+]
+TL_KIND = {"edu": ("edu", "teal"), "work": ("work", "blue"), "award": ("award", "yellow"), "next": ("next", "green")}
 TYPE = {"merge": ("merge", "green"), "award": ("feat(award)", "yellow"), "work": ("feat(work)", "blue"),
         "edu": ("feat(edu)", "teal"), "init": ("init", "purple")}
 AGENTS = [("claude", "Claude Code", "#d97757", "claude", 4127, [46.2, 58.9, 41.7]),
@@ -367,29 +378,65 @@ def terminal(st):
     out.append(f'<g class="f" style="{delay(t0 + .7)}">{text(P, y, [("total 7 · pinned projects", "dim")], 12)}</g>')
     y += 22; divider(y)
 
-    # ---- pane: career
+    # ---- pane: career, drawn as a timeline (Gantt bars across the years)
     y += 30
-    c, s, t = T(P, y, "~", "git log --graph --oneline career", t0 + .9); css.append(c); out.append(s)
-    out.append(f'<clipPath id="msgclip"><rect x="0" y="0" width="{W-P-96}" height="2000"/></clipPath>')
-    for i, (g, h, refs, ty, msg, det, when) in enumerate(CAREER):
-        yy = y + 28 + i * 21
-        gl = []
-        for j, ch in enumerate(g):
-            if ch != " ":
-                gl.append(text(P + 2 + j * 7.4, yy, [(ch, "pink" if j < 2 else "green", ch == "*")], 12.5))
-        row = "".join(gl)
-        if h:
-            runs = []
-            if refs: runs += [("(", "yellow")] + [(a, b, True) for a, b in refs] + [(") ", "yellow")]
-            lab, lc = TYPE[ty]
-            runs += [(lab + ":", lc, True), (" " + msg, "fg")]
-            if det: runs += [(" — " + det, "dim")]
-            row += text(P + 40, yy, [(h, "yellow")], 12) + f'<g clip-path="url(#msgclip)">{text(P + 108, yy, runs, 12)}</g>' + text(W - P, yy, [(when, "dim")], 12, anchor="end")
-        out.append(f'<g class="f" style="{delay(t + .1 + i*.08)}">{row}</g>')
-    y = y + 28 + len(CAREER) * 21
-    out.append(f'<g class="f" style="{delay(t + .9)}"><rect x="{P}" y="{y-11}" width="{5*CW*11.5+6:.1f}" height="15" fill="{C["fg"]}"/>{text(P+3, y, [("(END)", "bg")], 11.5)}</g>')
+    c, s, t = T(P, y, "~", "career --timeline --since 2022", t0 + .9); css.append(c); out.append(s)
+    lx, ax0, ax1 = P, P + 262, W - P - 92          # label column, then the time axis
+    y0, y1 = 2022.0, 2028.0
+    X = lambda v: ax0 + (ax1 - ax0) * (v - y0) / (y1 - y0)
+    today = dt.date.today()
+    now = today.year + (today.timetuple().tm_yday - 1) / 365
+    top = y + 30
+    rows_h = 26
+    bottom = top + 14 + len(TIMELINE) * rows_h
+    # year ruler
+    ruler = ""
+    for yr in range(int(y0), int(y1) + 1):
+        xx = X(yr)
+        ruler += f'<rect x="{xx:.1f}" y="{top+6}" width="1" height="{bottom-top-6}" fill="{C["line"]}" opacity=".8"/>'
+        if yr < y1:
+            ruler += text(xx + 4, top, [(str(yr), "dim")], 10.5)
+    out.append(f'<g class="f" style="{delay(t + .05)}">{ruler}</g>')
+    for i, (kind, title, note, start, end, when) in enumerate(TIMELINE):
+        yy = top + 14 + i * rows_h + 16
+        tag, tc = TL_KIND[kind]
+        row = text(lx, yy, [(tag.ljust(6), tc, True), (title, "fg")] + ([(" · " + note, "dim")] if note else []), 12)
+        col_ = col(tc)
+        d_ = t + .35 + i * .12
+        if end is None:                                       # a single moment: an award
+            cx_ = X(start)
+            row += (f'<g class="pop" style="animation-delay:{d_+.3:.2f}s;transform-origin:{cx_:.1f}px {yy-4:.1f}px">'
+                    f'<rect x="{cx_-5:.1f}" y="{yy-9:.1f}" width="10" height="10" fill="{col_}" transform="rotate(45 {cx_:.1f} {yy-4:.1f})"/>'
+                    f'<circle class="ring" cx="{cx_:.1f}" cy="{yy-4:.1f}" r="7" fill="none" stroke="{col_}" style="animation-delay:{d_+1.2:.2f}s"/></g>')
+        else:
+            x1_, x2_ = X(start), X(min(end, y1))
+            done = min(max(now, start), end)                  # the part already lived
+            xd = X(done)
+            row += (f'<mask id="tl{i}"><rect x="{x1_:.1f}" y="{yy-10}" width="{x2_-x1_:.1f}" height="11" fill="url(#seg)"/></mask>'
+                    f'<g mask="url(#tl{i})">'
+                    f'<rect x="{x1_:.1f}" y="{yy-10}" width="{max(xd-x1_,0):.1f}" height="11" fill="{col_}" class="grow" style="animation-delay:{d_:.2f}s"/>'
+                    f'<rect x="{xd:.1f}" y="{yy-10}" width="{max(x2_-xd,0):.1f}" height="11" fill="{col_}" opacity=".28" class="grow" style="animation-delay:{d_+.5:.2f}s"/>'
+                    f'<rect x="{x1_:.1f}" y="{yy-10}" width="70" height="11" fill="url(#wave)" class="wave" style="animation-delay:{t + 2 + i*.25:.2f}s"/></g>')
+            if end >= y1:                                     # open-ended: an arrow off the edge
+                row += text(x2_ + 3, yy, [("▸", tc, True)], 12, cls="blink")
+        row += text(W - P, yy, [(when, "dim")], 11.5, anchor="end")
+        out.append(f'<g class="f" style="{delay(t + .15 + i*.1)}">{row}</g>')
+    # the "now" cursor
+    xn = X(now)
+    out.append(f'<g class="f" style="{delay(t + 1.4)}">'
+               f'<rect x="{xn-.75:.1f}" y="{top+4}" width="1.5" height="{bottom-top}" fill="{C["green"]}" class="nowline"/>'
+               f'<rect x="{xn-16:.1f}" y="{bottom+2}" width="32" height="15" rx="3" fill="{C["green"]}"/>'
+               f'{text(xn, bottom+13, [("now", "#08130b", True)], 10.5, anchor="middle")}</g>')
+    css.append(".pop{transform-box:view-box;animation:pop2 .5s cubic-bezier(.3,1.6,.5,1) both}"
+               "@keyframes pop2{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}"
+               ".ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:ring 3s ease-out infinite}"
+               "@keyframes ring{0%{opacity:.8;transform:scale(.6)}60%,100%{opacity:0;transform:scale(2)}}"
+               ".nowline{animation:nowp 2.4s ease-in-out infinite}@keyframes nowp{50%{opacity:.35}}")
+    y = bottom + 13
+    legend = (text(P, y, [("━ ", "fg"), ("done   ", "dim"), ("━ ", "#4a5160"), ("ahead   ", "dim"), ("◆ ", "yellow"), ("award", "dim")], 10.5))
+    out.append(f'<g class="f" style="{delay(t + 1.5)}">{legend}</g>')
     t_career = t
-    y += 22; divider(y)
+    y += 16; divider(y)
 
     # ---- split: languages | agents
     split_top = y
