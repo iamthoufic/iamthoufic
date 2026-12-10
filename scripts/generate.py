@@ -632,9 +632,11 @@ def career_session(y, t0, T, css, out, W, P):
             frac = min(1, max(0, (today.year + today.timetuple().tm_yday / 365 - 2025.55) / (2027.4 - 2025.55)))
             bx_ = P + 16 + 15 * CW * 12
             o = (text(P + 16, oy, [("▸ ", "teal", True), ("in progress", "muted")], 12) +
-                 f'<rect x="{bx_:.1f}" y="{oy-8}" width="120" height="7" rx="3.5" fill="{C["line2"]}"/>'
-                 f'<rect x="{bx_:.1f}" y="{oy-8}" width="{120*frac:.1f}" height="7" rx="3.5" fill="{C["teal"]}" class="grow" style="animation-delay:{t_end:.2f}s"/>' +
-                 text(bx_ + 128, oy, [(f"{round(frac*100)}%", "fg", True), ("  · " + msg, "muted")], 12))
+                 f'<mask id="msc"><rect x="{bx_:.1f}" y="{oy-10}" width="144" height="11" fill="url(#seg)"/></mask>'
+                 f'<g mask="url(#msc)"><rect x="{bx_:.1f}" y="{oy-10}" width="144" height="11" fill="{C["fg"]}" opacity=".08"/>'
+                 f'<rect x="{bx_:.1f}" y="{oy-10}" width="{144*frac:.1f}" height="11" fill="{C["teal"]}" class="grow" style="animation-delay:{t_end:.2f}s"/>'
+                 f'<rect x="{bx_:.1f}" y="{oy-10}" width="50" height="11" fill="url(#wave)" class="wave" style="animation-delay:{t_end+1.2:.2f}s"/></g>' +
+                 text(bx_ + 152, oy, [(f"{round(frac*100)}%", "fg", True), ("  · " + msg, "muted")], 12))
         else:  # wait: the open question, with a live dot and a blinking cursor
             o = (f'<circle cx="{P+20}" cy="{oy-4}" r="3.5" fill="{C["green"]}"/>'
                  f'<circle class="pulse" cx="{P+20}" cy="{oy-4}" r="3.5" fill="none" stroke="{C["green"]}"/>' +
