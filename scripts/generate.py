@@ -617,7 +617,12 @@ def career_session(y, t0, T, css, out, W, P):
     """Each milestone is a command typed at the prompt, with its output underneath."""
     start = t0 + .9
     first = start
-    y += 30
+    y += 28
+    # section title: a typed command, like the other panes ("git log --graph --oneline career" before)
+    c, s_, t_ = T(P, y, "~", "history --replay career", start)
+    css.append(c); out.append(s_)
+    start = t_ + .2
+    y += 28
     today = dt.date.today()
     for i, (when, cmd, kind, msg) in enumerate(SESSION):
         c, s, t_end = T(P, y, "~", cmd, start, size=12.5, speed=0.028, runs=shell_runs(cmd))
