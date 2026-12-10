@@ -179,22 +179,23 @@ def delay(t): return f"animation-delay:{t:.2f}s"
 class Typer:
     """A prompt line whose command types itself out, with a moving block cursor."""
     n = 0
-    def __call__(self, x, y, path, cmd, start, size=13, prompt_color="teal"):
+    def __call__(self, x, y, path, cmd, start, size=13, prompt_color="teal", speed=0.065, runs=None):
         Typer.n += 1
         k = Typer.n
         cw = CW * size
         head = [("➜ ", prompt_color, True), (path + " ", "purple")]
         head_len = len(head[0][0]) + len(head[1][0])
         cx = x + (head_len + 0.7) * cw  # the arrow glyph comes from a fallback font and runs wider than one cell
-        dur = len(cmd) * 0.065
+        dur = len(cmd) * speed
         L = len(cmd) * cw
         css = (f"@keyframes ty{k}{{to{{transform:translateX({L:.1f}px)}}}}"
                f"@keyframes cu{k}{{0%{{opacity:1}}99%{{opacity:1}}100%{{opacity:0}}}}")
-        svg = (text(x, y, head, size) + text(cx, y, [(cmd, "fg")], size) +
+        svg = (text(x, y, head, size) + text(cx, y, runs or [(cmd, "fg")], size) +
                f'<rect x="{cx:.1f}" y="{y-size:.1f}" width="{L+cw+2:.1f}" height="{size*1.5:.1f}" fill="{C["bg"]}" '
                f'style="animation:ty{k} {dur:.2f}s steps({len(cmd)}) {start:.2f}s forwards"/>'
                f'<rect x="{cx:.1f}" y="{y-size+1:.1f}" width="{cw*.95:.1f}" height="{size*1.15:.1f}" fill="{C["green"]}" '
                f'style="animation:ty{k} {dur:.2f}s steps({len(cmd)}) {start:.2f}s forwards, cu{k} .01s linear {start+dur+.25:.2f}s forwards"/>')
+        self.last = start
         return css, svg, start + dur + .3
 
 def window(w, h, title, inner, css, extra_defs=""):
@@ -350,7 +351,8 @@ def neofetch(st):
     return window(W, H, "iamthoufic@github — ~ — zsh", body, "".join(css), defs)
 
 # ---------------------------------------------------------------- card 2: tmux
-def terminal(st):
+def terminal(st, style=None):
+    style = style or CAREER_STYLE
     W, P = 880, 26
     T = Typer()
     css, out = [], []
@@ -378,63 +380,74 @@ def terminal(st):
     out.append(f'<g class="f" style="{delay(t0 + .7)}">{text(P, y, [("total 7 · pinned projects", "dim")], 12)}</g>')
     y += 22; divider(y)
 
-    # ---- pane: career, drawn as a timeline (Gantt bars across the years)
-    y += 30
-    c, s, t = T(P, y, "~", "career --timeline --since 2022", t0 + .9); css.append(c); out.append(s)
-    lx, ax0, ax1 = P, P + 262, W - P - 92          # label column, then the time axis
-    y0, y1 = 2022.0, 2028.0
-    X = lambda v: ax0 + (ax1 - ax0) * (v - y0) / (y1 - y0)
-    today = dt.date.today()
-    now = today.year + (today.timetuple().tm_yday - 1) / 365
-    top = y + 30
-    rows_h = 26
-    bottom = top + 14 + len(TIMELINE) * rows_h
-    # year ruler
-    ruler = ""
-    for yr in range(int(y0), int(y1) + 1):
-        xx = X(yr)
-        ruler += f'<rect x="{xx:.1f}" y="{top+6}" width="1" height="{bottom-top-6}" fill="{C["line"]}" opacity=".8"/>'
-        if yr < y1:
-            ruler += text(xx + 4, top, [(str(yr), "dim")], 10.5)
-    out.append(f'<g class="f" style="{delay(t + .05)}">{ruler}</g>')
-    for i, (kind, title, note, start, end, when) in enumerate(TIMELINE):
-        yy = top + 14 + i * rows_h + 16
-        tag, tc = TL_KIND[kind]
-        row = text(lx, yy, [(tag.ljust(6), tc, True), (title, "fg")] + ([(" · " + note, "dim")] if note else []), 12)
-        col_ = col(tc)
-        d_ = t + .35 + i * .12
-        if end is None:                                       # a single moment: an award
-            cx_ = X(start)
-            row += (f'<g class="pop" style="animation-delay:{d_+.3:.2f}s;transform-origin:{cx_:.1f}px {yy-4:.1f}px">'
-                    f'<rect x="{cx_-5:.1f}" y="{yy-9:.1f}" width="10" height="10" fill="{col_}" transform="rotate(45 {cx_:.1f} {yy-4:.1f})"/>'
-                    f'<circle class="ring" cx="{cx_:.1f}" cy="{yy-4:.1f}" r="7" fill="none" stroke="{col_}" style="animation-delay:{d_+1.2:.2f}s"/></g>')
-        else:
-            x1_, x2_ = X(start), X(min(end, y1))
-            done = min(max(now, start), end)                  # the part already lived
-            xd = X(done)
-            row += (f'<mask id="tl{i}"><rect x="{x1_:.1f}" y="{yy-10}" width="{x2_-x1_:.1f}" height="11" fill="url(#seg)"/></mask>'
-                    f'<g mask="url(#tl{i})">'
-                    f'<rect x="{x1_:.1f}" y="{yy-10}" width="{max(xd-x1_,0):.1f}" height="11" fill="{col_}" class="grow" style="animation-delay:{d_:.2f}s"/>'
-                    f'<rect x="{xd:.1f}" y="{yy-10}" width="{max(x2_-xd,0):.1f}" height="11" fill="{col_}" opacity=".28" class="grow" style="animation-delay:{d_+.5:.2f}s"/>'
-                    f'<rect x="{x1_:.1f}" y="{yy-10}" width="70" height="11" fill="url(#wave)" class="wave" style="animation-delay:{t + 2 + i*.25:.2f}s"/></g>')
-            if end >= y1:                                     # open-ended: an arrow off the edge
-                row += text(x2_ + 3, yy, [("▸", tc, True)], 12, cls="blink")
-        row += text(W - P, yy, [(when, "dim")], 11.5, anchor="end")
-        out.append(f'<g class="f" style="{delay(t + .15 + i*.1)}">{row}</g>')
-    # the "now" cursor
-    xn = X(now)
-    out.append(f'<g class="f" style="{delay(t + 1.4)}">'
-               f'<rect x="{xn-.75:.1f}" y="{top+4}" width="1.5" height="{bottom-top}" fill="{C["green"]}" class="nowline"/>'
-               f'<rect x="{xn-16:.1f}" y="{bottom+2}" width="32" height="15" rx="3" fill="{C["green"]}"/>'
-               f'{text(xn, bottom+13, [("now", "#08130b", True)], 10.5, anchor="middle")}</g>')
-    css.append(".pop{transform-box:view-box;animation:pop2 .5s cubic-bezier(.3,1.6,.5,1) both}"
-               "@keyframes pop2{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}"
-               ".ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:ring 3s ease-out infinite}"
-               "@keyframes ring{0%{opacity:.8;transform:scale(.6)}60%,100%{opacity:0;transform:scale(2)}}"
-               ".nowline{animation:nowp 2.4s ease-in-out infinite}@keyframes nowp{50%{opacity:.35}}")
-    y = bottom + 13
-    legend = (text(P, y, [("━ ", "fg"), ("done   ", "dim"), ("━ ", "#4a5160"), ("ahead   ", "dim"), ("◆ ", "yellow"), ("award", "dim")], 10.5))
-    out.append(f'<g class="f" style="{delay(t + 1.5)}">{legend}</g>')
+    # ---- pane: career (three looks; CAREER_STYLE picks one)
+    if style == "tree":
+        y = career_tree(y, t0, T, css, out, W, P)
+        t = T.last
+    elif style == "session":
+        y = career_session(y, t0, T, css, out, W, P)
+        t = T.last
+    elif style == "metro":
+        y = career_metro(y, t0, T, css, out, W, P)
+        t = T.last
+    else:
+        # ---- pane: career, drawn as a timeline (Gantt bars across the years)
+        y += 30
+        c, s, t = T(P, y, "~", "career --timeline --since 2022", t0 + .9); css.append(c); out.append(s)
+        lx, ax0, ax1 = P, P + 262, W - P - 92          # label column, then the time axis
+        y0, y1 = 2022.0, 2028.0
+        X = lambda v: ax0 + (ax1 - ax0) * (v - y0) / (y1 - y0)
+        today = dt.date.today()
+        now = today.year + (today.timetuple().tm_yday - 1) / 365
+        top = y + 30
+        rows_h = 26
+        bottom = top + 14 + len(TIMELINE) * rows_h
+        # year ruler
+        ruler = ""
+        for yr in range(int(y0), int(y1) + 1):
+            xx = X(yr)
+            ruler += f'<rect x="{xx:.1f}" y="{top+6}" width="1" height="{bottom-top-6}" fill="{C["line"]}" opacity=".8"/>'
+            if yr < y1:
+                ruler += text(xx + 4, top, [(str(yr), "dim")], 10.5)
+        out.append(f'<g class="f" style="{delay(t + .05)}">{ruler}</g>')
+        for i, (kind, title, note, start, end, when) in enumerate(TIMELINE):
+            yy = top + 14 + i * rows_h + 16
+            tag, tc = TL_KIND[kind]
+            row = text(lx, yy, [(tag.ljust(6), tc, True), (title, "fg")] + ([(" · " + note, "dim")] if note else []), 12)
+            col_ = col(tc)
+            d_ = t + .35 + i * .12
+            if end is None:                                       # a single moment: an award
+                cx_ = X(start)
+                row += (f'<g class="pop" style="animation-delay:{d_+.3:.2f}s;transform-origin:{cx_:.1f}px {yy-4:.1f}px">'
+                        f'<rect x="{cx_-5:.1f}" y="{yy-9:.1f}" width="10" height="10" fill="{col_}" transform="rotate(45 {cx_:.1f} {yy-4:.1f})"/>'
+                        f'<circle class="ring" cx="{cx_:.1f}" cy="{yy-4:.1f}" r="7" fill="none" stroke="{col_}" style="animation-delay:{d_+1.2:.2f}s"/></g>')
+            else:
+                x1_, x2_ = X(start), X(min(end, y1))
+                done = min(max(now, start), end)                  # the part already lived
+                xd = X(done)
+                row += (f'<mask id="tl{i}"><rect x="{x1_:.1f}" y="{yy-10}" width="{x2_-x1_:.1f}" height="11" fill="url(#seg)"/></mask>'
+                        f'<g mask="url(#tl{i})">'
+                        f'<rect x="{x1_:.1f}" y="{yy-10}" width="{max(xd-x1_,0):.1f}" height="11" fill="{col_}" class="grow" style="animation-delay:{d_:.2f}s"/>'
+                        f'<rect x="{xd:.1f}" y="{yy-10}" width="{max(x2_-xd,0):.1f}" height="11" fill="{col_}" opacity=".28" class="grow" style="animation-delay:{d_+.5:.2f}s"/>'
+                        f'<rect x="{x1_:.1f}" y="{yy-10}" width="70" height="11" fill="url(#wave)" class="wave" style="animation-delay:{t + 2 + i*.25:.2f}s"/></g>')
+                if end >= y1:                                     # open-ended: an arrow off the edge
+                    row += text(x2_ + 3, yy, [("▸", tc, True)], 12, cls="blink")
+            row += text(W - P, yy, [(when, "dim")], 11.5, anchor="end")
+            out.append(f'<g class="f" style="{delay(t + .15 + i*.1)}">{row}</g>')
+        # the "now" cursor
+        xn = X(now)
+        out.append(f'<g class="f" style="{delay(t + 1.4)}">'
+                   f'<rect x="{xn-.75:.1f}" y="{top+4}" width="1.5" height="{bottom-top}" fill="{C["green"]}" class="nowline"/>'
+                   f'<rect x="{xn-16:.1f}" y="{bottom+2}" width="32" height="15" rx="3" fill="{C["green"]}"/>'
+                   f'{text(xn, bottom+13, [("now", "#08130b", True)], 10.5, anchor="middle")}</g>')
+        css.append(".pop{transform-box:view-box;animation:pop2 .5s cubic-bezier(.3,1.6,.5,1) both}"
+                   "@keyframes pop2{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}"
+                   ".ring{transform-box:fill-box;transform-origin:center;opacity:0;animation:ring 3s ease-out infinite}"
+                   "@keyframes ring{0%{opacity:.8;transform:scale(.6)}60%,100%{opacity:0;transform:scale(2)}}"
+                   ".nowline{animation:nowp 2.4s ease-in-out infinite}@keyframes nowp{50%{opacity:.35}}")
+        y = bottom + 13
+        legend = (text(P, y, [("━ ", "fg"), ("done   ", "dim"), ("━ ", "#4a5160"), ("ahead   ", "dim"), ("◆ ", "yellow"), ("award", "dim")], 10.5))
+        out.append(f'<g class="f" style="{delay(t + 1.5)}">{legend}</g>')
     t_career = t
     y += 16; divider(y)
 
@@ -562,12 +575,187 @@ def terminal(st):
 @keyframes wave2{0%{transform:translateX(-40px)}55%,100%{transform:translateX(110px)}}""")
     return window(W, H, "tmux — dev — 5 panes", "".join(out), "".join(css), defs)
 
+
+# ---------------------------------------------------------------- career: alternative looks
+CAREER_STYLE = os.environ.get("CAREER_STYLE", "session")   # session | timeline | tree | metro
+TREE = [  # year folder, then (kind, title, note, when) files inside it, newest first
+    ("2027", [("next", "AI/ML Engineer · Data Scientist · Analyst", "open to work", "")]),
+    ("2026", [("award", "IBM Qiskit Fall Fest", "winner, solo in 24 h", "Oct"),
+              ("work", "Research generalist intern @ AEOS", "data → dashboards", "Jul–Sep")]),
+    ("2025", [("edu", "M.Sc. Data Science", "CGPA 8.89", "2025–27"),
+              ("award", "Best Paper + 2nd rank", "Sci Connect 2025", "")]),
+    ("2024", [("work", "STEM educator @ Science Utsav", "", "2024–25")]),
+    ("2022", [("edu", "B.Sc. Physics", "CGPA 9.59", "2022–25")]),
+]
+
+
+# career as shell history: (when, command, output kind, output text). Kinds: ok, star, progress, wait
+SESSION = [
+    ("2022–25", 'enroll --degree "B.Sc. Physics"', "ok", "graduated · CGPA 9.59"),
+    ("2024–25", 'teach --role "STEM educator" --at "Science Utsav"', "ok", "done"),
+    ("2025", 'submit thesis.pdf --to "Sci Connect 2025"', "star", "Best Paper + 2nd rank"),
+    ("2025–27", 'enroll --degree "M.Sc. Data Science"', "progress", "CGPA 8.89"),
+    ("Jul–Sep 2026", 'intern --at AEOS --role "research generalist"', "ok", "scraped data → datasets → dashboards"),
+    ("Oct 2026", 'qiskit-fallfest --solo --hours 24 --build quantum-chess', "star", "winner · IBM Qiskit Fall Fest 2026"),
+    ("2027", 'hire --role "AI/ML Engineer | Data Scientist | Analyst"', "wait", "awaiting offers · iamthoufic@gmail.com"),
+]
+
+
+def shell_runs(cmd):
+    """Light syntax colouring for a command line: program, flags, quoted strings."""
+    runs = []
+    for i, tok in enumerate(re.findall(r'"[^"]*"|\s+|[^\s"]+', cmd)):
+        if tok.isspace(): runs.append((tok, "fg"))
+        elif i == 0: runs.append((tok, "green", True))
+        elif tok.startswith("--"): runs.append((tok, "purple"))
+        elif tok.startswith('"'): runs.append((tok, "orange"))
+        else: runs.append((tok, "fg"))
+    return runs
+
+
+def career_session(y, t0, T, css, out, W, P):
+    """Each milestone is a command typed at the prompt, with its output underneath."""
+    start = t0 + .9
+    first = start
+    y += 30
+    today = dt.date.today()
+    for i, (when, cmd, kind, msg) in enumerate(SESSION):
+        c, s, t_end = T(P, y, "~", cmd, start, size=12.5, speed=0.028, runs=shell_runs(cmd))
+        css.append(c); out.append(s)
+        out.append(f'<g class="f" style="{delay(start)}">{text(W - P, y, [("[", "line2"), (when, "dim"), ("]", "line2")], 11, anchor="end")}</g>')
+        oy = y + 18
+        if kind == "ok":
+            o = text(P + 16, oy, [("✓ ", "green", True), (msg, "muted")], 12)
+        elif kind == "star":
+            o = text(P + 16, oy, [("★ ", "yellow", True), (msg, "yellow", True)], 12)
+        elif kind == "progress":
+            frac = min(1, max(0, (today.year + today.timetuple().tm_yday / 365 - 2025.55) / (2027.4 - 2025.55)))
+            bx_ = P + 16 + 15 * CW * 12
+            o = (text(P + 16, oy, [("▸ ", "teal", True), ("in progress", "muted")], 12) +
+                 f'<rect x="{bx_:.1f}" y="{oy-8}" width="120" height="7" rx="3.5" fill="{C["line2"]}"/>'
+                 f'<rect x="{bx_:.1f}" y="{oy-8}" width="{120*frac:.1f}" height="7" rx="3.5" fill="{C["teal"]}" class="grow" style="animation-delay:{t_end:.2f}s"/>' +
+                 text(bx_ + 128, oy, [(f"{round(frac*100)}%", "fg", True), ("  · " + msg, "muted")], 12))
+        else:  # wait: the open question, with a live dot and a blinking cursor
+            o = (f'<circle cx="{P+20}" cy="{oy-4}" r="3.5" fill="{C["green"]}"/>'
+                 f'<circle class="pulse" cx="{P+20}" cy="{oy-4}" r="3.5" fill="none" stroke="{C["green"]}"/>' +
+                 text(P + 30, oy, [(msg.split(" · ")[0], "green", True), (" · ", "dim"), (msg.split(" · ")[1], "blue")], 12))
+        out.append(f'<g class="f" style="{delay(t_end)}">{o}</g>')
+        start = t_end + .35
+        y += 44
+    # a fresh prompt with a blinking cursor at the end of the session
+    out.append(f'<g class="f" style="{delay(start)}">{text(P, y, [("➜ ", "teal", True), ("~ ", "purple")], 12.5)}'
+               f'<rect class="blink" x="{P + 4.7*CW*12.5:.1f}" y="{y-11}" width="{CW*12.5*.95:.1f}" height="14" fill="{C["green"]}"/></g>')
+    T.last = first          # later panes start alongside this one, not after the whole session
+    return y + 10
+
+
+def career_tree(y, t0, T, css, out, W, P):
+    y += 30
+    c, s, t = T(P, y, "~", "tree --dirsfirst ~/career", t0 + .9); css.append(c); out.append(s)
+    lines = [[("~/career", "blue", True)]]
+    meta = [None]
+    for i, (yr, files) in enumerate(TREE):
+        last_dir = i == len(TREE) - 1
+        lines.append([("└── " if last_dir else "├── ", "line2"), (yr + "/", "blue", True)])
+        meta.append(None)
+        for j, (kind, title, note, when) in enumerate(files):
+            stem = "    " if last_dir else "│   "
+            br = "└── " if j == len(files) - 1 else "├── "
+            tag, tc = TL_KIND[kind]
+            runs = [(stem, "line2"), (br, "line2"), (tag.ljust(6), tc, True), (title, "fg")]
+            if note: runs.append(("  # " + note, "dim"))
+            lines.append(runs)
+            meta.append((kind, when))
+    for i, runs in enumerate(lines):
+        yy = y + 28 + i * 20
+        row = text(P, yy, runs, 12.5)
+        m = meta[i]
+        if m:
+            kind, when = m
+            if when: row += text(W - P, yy, [(when, "dim")], 11.5, anchor="end")
+            if kind == "next":
+                row += (f'<circle cx="{W-P-6}" cy="{yy-4}" r="3.5" fill="{C["green"]}"/>'
+                        f'<circle class="pulse" cx="{W-P-6}" cy="{yy-4}" r="3.5" fill="none" stroke="{C["green"]}"/>')
+            if kind == "edu" and when == "2025–27":            # in progress: a small progress bar
+                today = dt.date.today()
+                frac = min(1, max(0, (today.year + today.timetuple().tm_yday / 365 - 2025.55) / (2027.4 - 2025.55)))
+                bx_ = W - P - 150
+                row += (f'<rect x="{bx_}" y="{yy-8}" width="80" height="6" rx="3" fill="{C["line2"]}"/>'
+                        f'<rect x="{bx_}" y="{yy-8}" width="{80*frac:.1f}" height="6" rx="3" fill="{C["teal"]}" class="grow" style="animation-delay:{t+.6+i*.07:.2f}s"/>'
+                        + text(bx_ - 6, yy, [(f"{round(frac*100)}%", "muted")], 10.5, anchor="end"))
+        out.append(f'<g class="f" style="{delay(t + .1 + i*.07)}">{row}</g>')
+    y = y + 28 + len(lines) * 20
+    files = sum(len(f) for _, f in TREE)
+    out.append(f'<g class="f" style="{delay(t + .2 + len(lines)*.07)}">{text(P, y, [(f"{len(TREE)} directories, {files} files", "dim")], 12)}</g>')
+    return y
+
+
+def career_metro(y, t0, T, css, out, W, P):
+    y += 30
+    c, s, t = T(P, y, "~", "career --map", t0 + .9); css.append(c); out.append(s)
+    stops = TIMELINE
+    n = len(stops)
+    x0, x1 = P + 60, W - P - 60
+    gap = (x1 - x0) / (n - 1)
+    X = lambda i: x0 + i * gap
+    ly = y + 108                                  # the line
+    today = dt.date.today()
+    now = today.year + (today.timetuple().tm_yday - 1) / 365
+    # where "now" sits between two stops (stops are evenly spaced, not to scale)
+    k = max(i for i, st_ in enumerate(stops) if st_[3] <= now)
+    nxt = stops[k + 1][3] if k + 1 < n else now + 1
+    xn = X(k) + gap * min(1, (now - stops[k][3]) / max(nxt - stops[k][3], .01))
+    dl = t + .3
+    line = (f'<rect x="{x0}" y="{ly-2}" width="{xn-x0:.1f}" height="4" rx="2" fill="url(#metro)" class="grow" style="animation-delay:{dl:.2f}s"/>'
+            f'<line x1="{xn:.1f}" y1="{ly}" x2="{x1+30}" y2="{ly}" stroke="{C["line2"]}" stroke-width="3" stroke-dasharray="6 5" class="f" style="{delay(dl+1)}"/>'
+            + text(x1 + 34, ly + 4, [("▸", "green", True)], 13, cls="blink"))
+    out.append(line)
+    for i, (kind, title, note, start, end, when) in enumerate(stops):
+        tag, tc = TL_KIND[kind]
+        cx_ = X(i); up = i % 2 == 0
+        future = start > now
+        d_ = dl + .15 + i * .14
+        if kind == "award":
+            mark = f'<rect x="{cx_-6:.1f}" y="{ly-6}" width="12" height="12" fill="{col(tc)}" stroke="{C["bg"]}" stroke-width="2.5" transform="rotate(45 {cx_:.1f} {ly})"/>'
+        elif future:
+            mark = f'<circle cx="{cx_:.1f}" cy="{ly}" r="7" fill="{C["bg"]}" stroke="{col(tc)}" stroke-width="2.5"/>'
+        else:
+            mark = f'<circle cx="{cx_:.1f}" cy="{ly}" r="8" fill="{C["bg"]}" stroke="{col(tc)}" stroke-width="3"/><circle cx="{cx_:.1f}" cy="{ly}" r="3" fill="{col(tc)}"/>'
+        if up:
+            tick = f'<rect x="{cx_-.5:.1f}" y="{ly-30}" width="1" height="20" fill="{C["line2"]}"/>'
+            lab = (text(cx_, ly - 66, [(when, "dim")], 10.5, anchor="middle") +
+                   text(cx_, ly - 51, [(title, tc, True)], 11.5, anchor="middle") +
+                   text(cx_, ly - 37, [(note, "muted")], 10.5, anchor="middle"))
+        else:
+            tick = f'<rect x="{cx_-.5:.1f}" y="{ly+10}" width="1" height="20" fill="{C["line2"]}"/>'
+            lab = (text(cx_, ly + 45, [(title, tc, True)], 11.5, anchor="middle") +
+                   text(cx_, ly + 59, [(note, "muted")], 10.5, anchor="middle") +
+                   text(cx_, ly + 73, [(when, "dim")], 10.5, anchor="middle"))
+        out.append(f'<g class="pop" style="animation-delay:{d_:.2f}s;transform-origin:{cx_:.1f}px {ly}px">{mark}</g>'
+                   f'<g class="f" style="{delay(d_ + .15)}">{tick}{lab}</g>')
+    # the train: a glowing dot that rides the line up to today, then waits there pulsing
+    css.append(f".train{{animation:ride 4.5s cubic-bezier(.5,0,.3,1) {dl+1.4:.2f}s infinite both}}"
+               f"@keyframes ride{{0%{{transform:translateX(0);opacity:0}}5%{{opacity:1}}70%,92%{{transform:translateX({xn-x0:.1f}px);opacity:1}}100%{{transform:translateX({xn-x0:.1f}px);opacity:0}}}}")
+    out.append(f'<g class="train"><circle cx="{x0}" cy="{ly}" r="9" fill="{C["green"]}" opacity=".25"/><circle cx="{x0}" cy="{ly}" r="4.5" fill="{C["green"]}"/></g>')
+    out.append(f'<g class="f" style="{delay(dl+1.2)}"><rect x="{xn-16:.1f}" y="{ly+12}" width="32" height="15" rx="3" fill="{C["green"]}"/>'
+               f'{text(xn, ly+23, [("now", "#08130b", True)], 10.5, anchor="middle")}</g>')
+    out.append(f'<linearGradient id="metro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{C["purple"]}"/>'
+               f'<stop offset=".5" stop-color="{C["teal"]}"/><stop offset="1" stop-color="{C["yellow"]}"/></linearGradient>')
+    if ".pop{" not in "".join(css):
+        css.append(".pop{transform-box:view-box;animation:pop2 .5s cubic-bezier(.3,1.6,.5,1) both}"
+                   "@keyframes pop2{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}")
+    return ly + 76
+
 # ---------------------------------------------------------------- main
 def main():
     st = stats(fetch())
     OUT.mkdir(exist_ok=True)
     (OUT / "neofetch.svg").write_text(neofetch(st), encoding="utf-8")
     (OUT / "terminal.svg").write_text(terminal(st), encoding="utf-8")
+    if "--preview" in sys.argv:          # every career look side by side, for choosing (not published)
+        pv = ROOT / "preview"; pv.mkdir(exist_ok=True)
+        for style in ("session", "timeline", "tree", "metro"):
+            (pv / f"terminal-{style}.svg").write_text(terminal(st, style), encoding="utf-8")
     summary = {k: st[k] for k in ("total", "streak", "best", "active", "prs", "commits", "repos", "stars")}
     summary["langs"] = [[n, pc] for n, pc, _ in st["langs"]]
     summary["days"] = len(st["days"])
