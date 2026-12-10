@@ -6,6 +6,9 @@
  "following": {
   "totalCount": 14
  },
+ "pullRequests": {
+  "totalCount": 1
+ },
  "repositories": {
   "totalCount": 9,
   "nodes": [
@@ -211,8 +214,10 @@
   ]
  },
  "contributionsCollection": {
+  "totalCommitContributions": 112,
+  "totalPullRequestContributions": 0,
   "contributionCalendar": {
-   "totalContributions": 260,
+   "totalContributions": 268,
    "weeks": [
     {
      "contributionDays": [
@@ -1925,8 +1930,8 @@
       },
       {
        "date": "2026-10-10",
-       "contributionCount": 1,
-       "contributionLevel": "FIRST_QUARTILE"
+       "contributionCount": 0,
+       "contributionLevel": "NONE"
       }
      ]
     },
@@ -1934,7 +1939,7 @@
      "contributionDays": [
       {
        "date": "2026-10-11",
-       "contributionCount": 54,
+       "contributionCount": 55,
        "contributionLevel": "FOURTH_QUARTILE"
       },
       {
@@ -2263,6 +2268,11 @@
        "date": "2026-12-09",
        "contributionCount": 7,
        "contributionLevel": "SECOND_QUARTILE"
+      },
+      {
+       "date": "2026-12-10",
+       "contributionCount": 8,
+       "contributionLevel": "THIRD_QUARTILE"
       }
      ]
     }

@@ -1,0 +1,38 @@
+{
+ "total": 268,
+ "streak": 9,
+ "best": 9,
+ "active": 48,
+ "prs": 1,
+ "commits": 112,
+ "repos": 9,
+ "stars": 3,
+ "langs": [
+  [
+   "JavaScript",
+   40
+  ],
+  [
+   "Python",
+   21
+  ],
+  [
+   "Jupyter Notebook",
+   16
+  ],
+  [
+   "CSS",
+   12
+  ],
+  [
+   "HTML",
+   7
+  ],
+  [
+   "Other",
+   4
+  ]
+ ],
+ "days": 369,
+ "last_day": "2026-12-10"
+}

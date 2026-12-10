@@ -83,10 +83,10 @@ def fetch():
     token = os.environ.get("GITHUB_TOKEN")
     if not token or "--offline" in sys.argv:
         return json.loads(DATA.read_text(encoding="utf-8"))
-    q = """query($u:String!){user(login:$u){createdAt followers{totalCount} following{totalCount}
+    q = """query($u:String!){user(login:$u){createdAt followers{totalCount} following{totalCount} pullRequests{totalCount}
       repositories(ownerAffiliations:OWNER,privacy:PUBLIC,first:100){totalCount nodes{name stargazerCount isFork
         languages(first:10,orderBy:{field:SIZE,direction:DESC}){edges{size node{name color}}}}}
-      contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}"""
+      contributionsCollection{totalCommitContributions totalPullRequestContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount contributionLevel}}}}}}"""
     req = urllib.request.Request("https://api.github.com/graphql", method="POST",
                                  data=json.dumps({"query": q, "variables": {"u": USER}}).encode(),
                                  headers={"Authorization": f"bearer {token}", "User-Agent": "profile-cards"})
@@ -121,6 +121,8 @@ def stats(d):
     return dict(days=[(x["date"], x["contributionCount"], lv[x["contributionLevel"]]) for x in days],
                 total=d["contributionsCollection"]["contributionCalendar"]["totalContributions"],
                 streak=cur, best=best, active=sum(1 for x in days if x["contributionCount"]),
+                prs=d.get("pullRequests", {}).get("totalCount", 0),
+                commits=d["contributionsCollection"].get("totalCommitContributions", 0),
                 repos=len(repos), stars=sum(r["stargazerCount"] for r in repos),
                 star_of={r["name"]: r["stargazerCount"] for r in repos},
                 langs=[(n, p, colors.get(n) or "#6e7681") for n, p in top])
@@ -243,7 +245,8 @@ def neofetch(st):
         add(lambda x, yy, runs=runs: text(x, yy, [("# ", "dim")] + [(r[0], r[1], len(r) > 2 and r[2]) for r in runs], FS))
     y += 4; sec("stats")
     for (a, av, ac), (b, bv, bc) in ((("Repos", str(st["repos"]), "orange"), ("Stars", str(st["stars"]), "orange")),
-                                       (("Contribs", str(st["total"]), "green"), ("Streak", f"{st['streak']}d", "green"))):
+                                       (("Contribs", str(st["total"]), "green"), ("Streak", f"{st['streak']}d", "green")),
+                                       (("PRs", str(st["prs"]), "orange"), ("Commits", str(st["commits"]), "orange"))):
         add(lambda x, yy, a=a, av=av, ac=ac, b=b, bv=bv, bc=bc: text(x, yy, [(a, "teal", True), (":", "dim")], FS) +
             text(x + 96, yy, [(av, ac, True)], FS) + text(x + 190, yy, [(b, "teal", True), (":", "dim")], FS) +
             text(x + 276, yy, [(bv, bc, True)] + ([(f" / best {st['best']}d", "dim")] if b == "Streak" else []), FS))
@@ -518,6 +521,11 @@ def main():
     OUT.mkdir(exist_ok=True)
     (OUT / "neofetch.svg").write_text(neofetch(st), encoding="utf-8")
     (OUT / "terminal.svg").write_text(terminal(st), encoding="utf-8")
+    summary = {k: st[k] for k in ("total", "streak", "best", "active", "prs", "commits", "repos", "stars")}
+    summary["langs"] = [[n, pc] for n, pc, _ in st["langs"]]
+    summary["days"] = len(st["days"])
+    summary["last_day"] = st["days"][-1][0]
+    (ROOT / "data" / "stats.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(f"contributions={st['total']} streak={st['streak']} best={st['best']} repos={st['repos']} stars={st['stars']}")
     print("langs", st["langs"])
 
