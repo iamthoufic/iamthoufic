@@ -1,38 +1,38 @@
 {
- "total": 297,
- "streak": 9,
- "best": 9,
- "active": 49,
+ "total": 338,
+ "streak": 10,
+ "best": 10,
+ "active": 50,
  "prs": 0,
- "commits": 124,
- "repos": 10,
- "stars": 3,
+ "commits": 150,
+ "repos": 13,
+ "stars": 5,
  "langs": [
   [
    "JavaScript",
-   43
+   48
   ],
   [
    "Python",
-   20
-  ],
-  [
-   "Jupyter Notebook",
-   15
+   18
   ],
   [
    "CSS",
    13
   ],
   [
+   "Jupyter Notebook",
+   12
+  ],
+  [
    "HTML",
-   7
+   6
   ],
   [
    "Other",
-   2
+   3
   ]
  ],
- "days": 369,
- "last_day": "2026-12-10"
+ "days": 370,
+ "last_day": "2026-12-11"
 }

@@ -2,13 +2,13 @@
 
 | | live | new |
 |---|---|---|
-| contributions | 296 | 297 |
-| current streak | 9 | 9 |
-| best streak | 9 | 9 |
+| contributions | 297 | 338 |
+| current streak | 9 | 10 |
+| best streak | 9 | 10 |
 | pull requests | 0 | 0 |
-| commits | 123 | 124 |
-| public repos | 10 | 10 |
-| stars | 3 | 3 |
+| commits | 124 | 150 |
+| public repos | 10 | 13 |
+| stars | 3 | 5 |
 
 **Hard checks:** all passed
 
