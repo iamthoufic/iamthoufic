@@ -1,36 +1,36 @@
 {
- "total": 354,
- "streak": 2,
+ "total": 366,
+ "streak": 3,
  "best": 11,
- "active": 53,
+ "active": 54,
  "prs": 0,
- "commits": 152,
- "repos": 13,
+ "commits": 176,
+ "repos": 14,
  "stars": 5,
  "langs": [
   [
    "JavaScript",
-   49
-  ],
-  [
-   "Python",
-   17
+   41
   ],
   [
    "CSS",
-   13
+   14
+  ],
+  [
+   "Python",
+   14
+  ],
+  [
+   "TypeScript",
+   14
   ],
   [
    "Jupyter Notebook",
-   12
-  ],
-  [
-   "HTML",
-   6
+   10
   ],
   [
    "Other",
-   3
+   7
   ]
  ],
  "days": 368,
