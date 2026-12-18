@@ -10,7 +10,7 @@
   "totalCount": 0
  },
  "repositories": {
-  "totalCount": 14,
+  "totalCount": 16,
   "nodes": [
    {
     "name": "mirrormate",
@@ -180,6 +180,43 @@
     }
    },
    {
+    "name": "qubit-quest",
+    "stargazerCount": 0,
+    "isFork": false,
+    "languages": {
+     "edges": [
+      {
+       "size": 1939611,
+       "node": {
+        "name": "HTML",
+        "color": "#e34c26"
+       }
+      },
+      {
+       "size": 317225,
+       "node": {
+        "name": "JavaScript",
+        "color": "#f1e05a"
+       }
+      },
+      {
+       "size": 53756,
+       "node": {
+        "name": "CSS",
+        "color": "#663399"
+       }
+      },
+      {
+       "size": 10445,
+       "node": {
+        "name": "Java",
+        "color": "#b07219"
+       }
+      }
+     ]
+    }
+   },
+   {
     "name": "inside-claudes-mind",
     "stargazerCount": 0,
     "isFork": false,
@@ -257,6 +294,43 @@
        "node": {
         "name": "Python",
         "color": "#3572A5"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "quantum-from-zero",
+    "stargazerCount": 0,
+    "isFork": false,
+    "languages": {
+     "edges": [
+      {
+       "size": 222849,
+       "node": {
+        "name": "HTML",
+        "color": "#e34c26"
+       }
+      },
+      {
+       "size": 10293,
+       "node": {
+        "name": "Kotlin",
+        "color": "#A97BFF"
+       }
+      },
+      {
+       "size": 4547,
+       "node": {
+        "name": "Python",
+        "color": "#3572A5"
+       }
+      },
+      {
+       "size": 195,
+       "node": {
+        "name": "Batchfile",
+        "color": "#C1F12E"
        }
       }
      ]
@@ -384,10 +458,10 @@
   ]
  },
  "contributionsCollection": {
-  "totalCommitContributions": 178,
+  "totalCommitContributions": 203,
   "totalPullRequestContributions": 0,
   "contributionCalendar": {
-   "totalContributions": 393,
+   "totalContributions": 430,
    "weeks": [
     {
      "contributionDays": [
@@ -2446,8 +2520,8 @@
       },
       {
        "date": "2026-12-18",
-       "contributionCount": 8,
-       "contributionLevel": "SECOND_QUARTILE"
+       "contributionCount": 45,
+       "contributionLevel": "FOURTH_QUARTILE"
       }
      ]
     }
