@@ -10,7 +10,7 @@
   "totalCount": 0
  },
  "repositories": {
-  "totalCount": 16,
+  "totalCount": 17,
   "nodes": [
    {
     "name": "mirrormate",
@@ -497,6 +497,50 @@
       }
      ]
     }
+   },
+   {
+    "name": "qutip",
+    "stargazerCount": 0,
+    "isFork": true,
+    "languages": {
+     "edges": [
+      {
+       "size": 2930593,
+       "node": {
+        "name": "Python",
+        "color": "#3572A5"
+       }
+      },
+      {
+       "size": 650665,
+       "node": {
+        "name": "Cython",
+        "color": "#fedf5b"
+       }
+      },
+      {
+       "size": 38966,
+       "node": {
+        "name": "C++",
+        "color": "#f34b7d"
+       }
+      },
+      {
+       "size": 4572,
+       "node": {
+        "name": "Meson",
+        "color": "#007800"
+       }
+      },
+      {
+       "size": 61,
+       "node": {
+        "name": "C",
+        "color": "#555555"
+       }
+      }
+     ]
+    }
    }
   ]
  },
@@ -504,7 +548,7 @@
   "totalCommitContributions": 234,
   "totalPullRequestContributions": 0,
   "contributionCalendar": {
-   "totalContributions": 472,
+   "totalContributions": 475,
    "weeks": [
     {
      "contributionDays": [
@@ -2543,8 +2587,8 @@
       },
       {
        "date": "2026-12-21",
-       "contributionCount": 3,
-       "contributionLevel": "FIRST_QUARTILE"
+       "contributionCount": 6,
+       "contributionLevel": "SECOND_QUARTILE"
       }
      ]
     }
