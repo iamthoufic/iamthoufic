@@ -2,9 +2,9 @@
 
 | | live | new |
 |---|---|---|
-| contributions | 511 | 516 |
-| current streak | 11 | 12 |
-| best streak | 11 | 12 |
+| contributions | 516 | 516 |
+| current streak | 12 | 12 |
+| best streak | 12 | 12 |
 | pull requests | 0 | 0 |
 | commits | 236 | 236 |
 | public repos | 16 | 16 |
