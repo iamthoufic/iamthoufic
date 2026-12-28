@@ -2,8 +2,8 @@
 
 | | live | new |
 |---|---|---|
-| contributions | 526 | 526 |
-| current streak | 13 | 13 |
+| contributions | 526 | 530 |
+| current streak | 13 | 1 |
 | best streak | 13 | 13 |
 | pull requests | 0 | 0 |
 | commits | 250 | 250 |
