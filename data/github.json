@@ -1,7 +1,7 @@
 {
  "createdAt": "2025-08-31T16:17:06Z",
  "followers": {
-  "totalCount": 6
+  "totalCount": 5
  },
  "following": {
   "totalCount": 16
@@ -2694,6 +2694,11 @@
        "date": "2026-12-31",
        "contributionCount": 6,
        "contributionLevel": "SECOND_QUARTILE"
+      },
+      {
+       "date": "2027-01-01",
+       "contributionCount": 0,
+       "contributionLevel": "NONE"
       }
      ]
     }
